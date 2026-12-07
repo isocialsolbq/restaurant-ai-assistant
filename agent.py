@@ -156,7 +156,35 @@ class RestaurantAgent:
 
 
     # Execute an approved Python tool
+    
     def execute_tool(self, tool_name, arguments):
+
+        logger.info("Executing tool: %s", tool_name)
+
+        function = self.available_tools.get(tool_name)
+
+        if function is None:
+            return {
+                "success": False,
+                "message": "Unknown tool."
+            }
+
+        try:
+            result = function(**arguments)
+            return result
+
+        except Exception as error:
+
+            logger.error(
+                "Tool failed: %s | Error type: %s",
+                tool_name,
+                type(error).__name__
+            )
+
+            return {
+                "success": False,
+                "message": "Unable to complete the request."
+            }
 
         logger.info("Executing tool: %s", tool_name)
 
