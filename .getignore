@@ -1,0 +1,29 @@
+
+# Virtual environment
+venv/
+.venv/
+
+# Confidential credentials
+.env
+.env.*
+!.env.example
+config/credentials.json
+.streamlit/secrets.toml
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+
+# Testing cache
+.pytest_cache/
+
+# IDE configuration
+.vscode/
+
+# Operating system files
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
