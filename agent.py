@@ -1,6 +1,7 @@
 
 import json
 import logging
+import re
 
 from config.settings import GROQ_MODEL, BASE_DIR
 from services.groq_service import get_groq_client
@@ -112,49 +113,6 @@ class RestaurantAgent:
         }
 
 
-        if not isinstance(customer_name, str):
-            return {
-                "success": False,
-                "message": "Invalid customer name."
-            }
-
-        if not isinstance(customer_phone, str):
-            return {
-                "success": False,
-                "message": "Invalid phone number."
-            }
-
-        customer_name = customer_name.strip()
-        customer_phone = customer_phone.strip()
-
-        if not customer_name or not customer_phone:
-
-            return {
-                "success": False,
-                "message": "Customer name and phone are required."
-            }
-
-        order = calculate_order_total(items)
-
-        if not order["success"]:
-            return order
-
-        # Store the order temporarily
-        self.pending_order = {
-            "customer_name": customer_name,
-            "customer_phone": customer_phone,
-            "items": items,
-            "confirmed_total": order["grand_total"],
-            "quote": order
-        }
-
-        return {
-            "success": True,
-            "message": "Order prepared. Confirmation required.",
-            "order": order
-        }
-
-
     # Execute an approved Python tool
     
     def execute_tool(self, tool_name, arguments):
@@ -185,35 +143,6 @@ class RestaurantAgent:
                 "success": False,
                 "message": "Unable to complete the request."
             }
-
-        logger.info("Executing tool: %s", tool_name)
-
-        function = self.available_tools.get(tool_name)
-
-        if function is None:
-
-            return {
-                "success": False,
-                "message": "Unknown tool."
-            }
-
-        try:
-
-            result = function(**arguments)
-
-            return result
-
-        except Exception:
-
-            logger.warning("Tool failed: %s", tool_name)
-
-            return {
-                "success": False,
-                "message": "Unable to complete the request."
-            }
-
-
-
 
     # Display the exact order awaiting confirmation
     def format_pending_order(self):
@@ -302,6 +231,20 @@ class RestaurantAgent:
 
 
 
+    def live_tools(self, text):
+        """Select relevant read tools for recognizable live-data questions."""
+        text = text.casefold()
+        if re.search(r"\b(order status|track|tracking)\b|آرڈر کی حیثیت", text):
+            return []  # Let the model collect order ID and phone first.
+        stock = re.search(r"\b(qty|quantity|quantities|stock|available|availability|servings|kitni|kitne|maujood)\b|مقدار|دستیاب", text)
+        price = re.search(r"\b(price|prices|rate|rates|cost|menu|budget|under|total|qeemat|keemat|daam)\b|قیمت|مینو", text)
+        names = set()
+        if stock:
+            names.update(["check_availability", "get_available_foods"])
+        if price:
+            names.update(["get_menu", "get_food_price", "search_food_item", "calculate_order_total", "get_available_foods"])
+        return [tool for tool in TOOLS if tool["function"]["name"] in names]
+
     # Process customer messages
     def chat(self, user_input):
 
@@ -348,18 +291,28 @@ class RestaurantAgent:
         self.pending_order = None
 
         # Work on a temporary conversation
+        # Retain six recent exchanges, not old raw tool results.
+        self.messages = [self.messages[0]] + self.messages[1:][-13:]
         working_messages = self.messages.copy()
+        required_tools = self.live_tools(user_input)
+        required_names = {t["function"]["name"] for t in required_tools}
+        fresh_success = set()
+        if required_tools:
+            working_messages.append({
+                "role": "user",
+                "content": "For this request, use fresh tool results, not historical prices or stock. Retrieve both price and stock if both are requested."
+            })
 
         try:
 
             # Maximum number of tool-calling rounds
-            for _ in range(8):
+            for round_number in range(8):
 
                 response = self.client.chat.completions.create(
                     model=GROQ_MODEL,
                     messages=working_messages,
-                    tools=TOOLS,
-                    tool_choice="auto",
+                    tools=required_tools if required_tools and round_number == 0 else TOOLS,
+                    tool_choice="required" if required_tools and round_number == 0 else "auto",
                     parallel_tool_calls=False,
                     temperature=0.2,
                     max_completion_tokens=2048
@@ -370,11 +323,15 @@ class RestaurantAgent:
                 # No tool requested: return final answer
                 if not message.tool_calls:
 
+                    if required_names and not (fresh_success & required_names):
+                        reply = "Current restaurant information is temporarily unavailable. Please try again."
+                        self.messages.append({"role": "assistant", "content": reply})
+                        return reply
+
                     reply = message.content or (
                         "How else can I help you?"
                     )
 
-                    self.messages = working_messages
 
                     self.messages.append({
                         "role": "assistant",
@@ -423,6 +380,9 @@ class RestaurantAgent:
                             "message": "Invalid tool arguments."
                         }
 
+                    if isinstance(result, dict) and result.get("success") is True:
+                        fresh_success.add(tool_name)
+
                     # Send tool result back to Groq
                     working_messages.append({
                         "role": "tool",
@@ -438,7 +398,6 @@ class RestaurantAgent:
 
                     reply = self.format_pending_order()
 
-                    self.messages = working_messages
 
                     self.messages.append({
                         "role": "assistant",
@@ -452,9 +411,9 @@ class RestaurantAgent:
                 "Please try a simpler request."
             )
 
-        except Exception:
+        except Exception as error:
 
-            logger.warning("Agent request failed.")
+            logger.warning("Agent request failed: %s", type(error).__name__)
 
             reply = (
                 "I am temporarily unable to process "
