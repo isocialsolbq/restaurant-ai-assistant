@@ -1,0 +1,81 @@
+/* Smart Restaurant — presentation only */
+.stApp { background: #f8fafc; }
+.block-container { max-width: 920px; padding-top: 3.5rem; padding-bottom: 2rem; }
+.brand { display:flex; align-items:center; gap:12px; }
+.brand-mark { display:grid; place-items:center; width:44px; height:44px; border-radius:12px; background:#1d4ed8; color:white; font-weight:700; letter-spacing:-1px; flex-shrink:0; }
+.brand h1 { font-size:1.25rem; font-weight:700; margin:0; padding:0; color:#1d4ed8; letter-spacing:-.025em; }
+.brand p { font-size:.82rem; color:#64748b; margin:2px 0 0; }
+.welcome { text-align:center; padding:2rem 0 1rem; }
+.welcome h2 { font-size:clamp(1.4rem, 4vw, 2rem); letter-spacing:-.035em; color:#1d4ed8; margin:0; }
+.welcome p { color:#64748b; font-size:.95rem; }
+[data-testid="stChatMessageAvatarUser"], [data-testid="stChatMessageAvatarAssistant"], [data-testid="stChatMessageAvatarCustom"] { display:none !important; }
+[data-testid="stChatMessage"] { background:transparent; padding:0; gap:0; margin:.45rem 0; align-items:flex-start; }
+[data-testid="stChatMessageContent"] { min-width:0; width:fit-content; max-width:94%; flex:0 1 auto; background:#fff; border:1px solid #e2e8f0; border-radius:18px 18px 18px 5px; padding:14px 18px; overflow-wrap:anywhere; }
+[data-testid="stChatMessage"]:has([data-testid="stChatMessageAvatarUser"]) { justify-content:flex-end; }
+[data-testid="stChatMessage"]:has([data-testid="stChatMessageAvatarUser"]) [data-testid="stChatMessageContent"] { background:#1d4ed8; border-color:#1d4ed8; border-radius:18px 18px 5px 18px; color:#fff; max-width:85%; }
+[data-testid="stChatMessage"]:has([data-testid="stChatMessageAvatarUser"]) [data-testid="stChatMessageContent"] :is(p,li,strong,em,a) { color:#fff; }
+[data-testid="stChatMessageContent"] p:last-child { margin-bottom:0; }
+[data-testid="stChatMessageContent"] [data-testid="stMarkdownContainer"] { overflow-x:auto; }
+[data-testid="stChatMessageContent"] table { font-size:.88rem; border-collapse:collapse; }
+[data-testid="stChatMessageContent"] th { background:#eff6ff; }
+[data-testid="stChatMessageContent"] :is(td,th) { padding:9px 12px; border-color:#e2e8f0; }
+.stButton button { border-radius:12px; min-height:44px; font-weight:500; }
+.stButton button[kind="secondary"] { background:#fff; border:1px solid #dbeafe; color:#1d4ed8; }
+.stButton button[kind="secondary"]:hover { border-color:#1d4ed8; color:#1d4ed8; background:#eff6ff; }
+[data-testid="stChatInput"] { border-radius:22px; }
+[data-testid="stChatInput"] textarea { font-size:1rem; }
+[data-testid="stBottom"] { background:#f8fafc; }
+@media (max-width:640px) { .block-container { padding:3rem 1rem 1rem; } .brand h1 { font-size:1.05rem; } .brand-mark { width:36px; height:36px; } [data-testid="stChatMessageContent"] { max-width:100%; padding:12px; } .welcome { padding:1rem 0; } }
+
+/* Chat alignment correction */
+[data-testid="stChatMessage"] {
+    display: flex !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box;
+    justify-content: flex-start !important;
+}
+[data-testid="stChatMessageContent"] {
+    margin-left: 0 !important;
+    margin-right: auto !important;
+    flex: 0 1 auto !important;
+    width: fit-content !important;
+    max-width: 94% !important;
+}
+[data-testid="stChatMessage"]:has([data-testid="stChatMessageAvatarUser"]) {
+    flex-direction: row !important;
+    justify-content: flex-end !important;
+}
+[data-testid="stChatMessage"]:has([data-testid="stChatMessageAvatarUser"]) [data-testid="stChatMessageContent"] {
+    margin-left: auto !important;
+    margin-right: 0 !important;
+    max-width: 85% !important;
+}
+
+/* Balanced vertical spacing inside message bubbles */
+[data-testid="stChatMessageContent"] {
+    box-sizing: border-box !important;
+    height: auto !important;
+    min-height: 0 !important;
+    padding: 12px 18px !important;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: center !important;
+    gap: 0 !important;
+}
+[data-testid="stChatMessageContent"] [data-testid="stMarkdownContainer"] {
+    padding: 0 !important;
+    margin: 0 !important;
+}
+[data-testid="stChatMessageContent"] [data-testid="stMarkdownContainer"] > :first-child {
+    margin-top: 0 !important;
+}
+[data-testid="stChatMessageContent"] [data-testid="stMarkdownContainer"] > :last-child {
+    margin-bottom: 0 !important;
+}
+[data-testid="stChatMessageContent"] [data-testid="stMarkdownContainer"] p {
+    line-height: 1.5 !important;
+}
+@media (max-width: 640px) {
+    [data-testid="stChatMessageContent"] { padding: 10px 14px !important; }
+}
