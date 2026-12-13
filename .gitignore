@@ -27,3 +27,10 @@ Thumbs.db
 
 # Logs
 *.log
+
+
+# Backup files
+agent-old.py
+*-old.py
+*_backup.py
+*.bak
