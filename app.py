@@ -1,396 +1,80 @@
-
+from pathlib import Path
 import streamlit as st
-
 from agent import RestaurantAgent
 
-
-# Application configuration
-st.set_page_config(
-    page_title="Smart Restaurant AI Assistant",
-    page_icon="🍽️",
-    layout="wide",
-    initial_sidebar_state="expanded"
-)
-
-
+st.set_page_config(page_title="Smart Restaurant | Online ordering", layout="wide", initial_sidebar_state="collapsed")
+BASE_DIR = Path(__file__).resolve().parent
 RESTAURANT_NAME = "Smart Restaurant"
+WELCOME_MESSAGE = "Welcome to Smart Restaurant. What would you like to order today?"
 
-WELCOME_MESSAGE = (
-    "Welcome to Smart Restaurant! 👋\n\n"
-    "I am your AI-powered restaurant assistant. "
-    "I can help you explore our menu, check food "
-    "availability, recommend meals and place orders.\n\n"
-    "How can I help you today?"
-)
+st.markdown(f"<style>{(BASE_DIR / 'assets' / 'style.css').read_text(encoding='utf-8')}</style>", unsafe_allow_html=True)
 
-
-
-# Part 2
-
-
-# Custom application styling
-st.markdown(
-    """
-    <style>
-
-    .block-container {
-        max-width: 1100px;
-        padding-top: 2rem;
-        padding-bottom: 2rem;
-    }
-
-    .restaurant-header {
-        background: linear-gradient(
-            135deg, #9A3412, #EA580C
-        );
-        padding: 30px;
-        border-radius: 16px;
-        color: white;
-        margin-bottom: 20px;
-    }
-
-    .restaurant-header h1 {
-        color: white;
-        font-size: 32px;
-        margin: 0;
-        padding: 0;
-    }
-
-    .restaurant-header p {
-        color: #FFEDD5;
-        margin-top: 8px;
-        margin-bottom: 0;
-    }
-
-    div.stButton > button {
-        border-radius: 10px;
-        min-height: 45px;
-    }
-
-    [data-testid="stChatMessage"] {
-        border-radius: 12px;
-        padding: 12px;
-    }
-
-    </style>
-    """,
-    unsafe_allow_html=True
-)
-
-
-# Part 3
-
-# Initialize the AI agent for this session
 if "agent" not in st.session_state:
-
     st.session_state.agent = RestaurantAgent()
-
-
-# Initialize visible conversation history
 if "messages" not in st.session_state:
+    st.session_state.messages = [{"role": "assistant", "content": WELCOME_MESSAGE}]
 
-    st.session_state.messages = [
-        {
-            "role": "assistant",
-            "content": WELCOME_MESSAGE
-        }
-    ]
-
-
-# Reset conversation
 def reset_chat():
-
     st.session_state.agent = RestaurantAgent()
+    st.session_state.messages = [{"role": "assistant", "content": WELCOME_MESSAGE}]
 
-    st.session_state.messages = [
-        {
-            "role": "assistant",
-            "content": WELCOME_MESSAGE
-        }
-    ]
-
-# Part 4
-
-
-# Process customer messages
 def process_message(user_message):
-
     if not user_message.strip():
         return
-
-    # Save customer message
-    st.session_state.messages.append({
-        "role": "user",
-        "content": user_message
-    })
-
-    # Communicate with our AI agent
-    with st.spinner("Processing your request..."):
-
+    st.session_state.messages.append({"role": "user", "content": user_message})
+    with st.spinner("One moment..."):
         try:
-
-            response = st.session_state.agent.chat(
-                user_message
-            )
-
+            response = st.session_state.agent.chat(user_message)
         except Exception:
-
-            response = (
-                "Something went wrong while processing "
-                "your request. If you were confirming "
-                "an order, please contact the restaurant "
-                "before trying again."
-            )
-
-    # Save assistant response
-    st.session_state.messages.append({
-        "role": "assistant",
-        "content": response
-    })
-
-    # Refresh the interface
+            response = ("Something went wrong. Please try again. If you were confirming an order, contact the restaurant before trying again.")
+    st.session_state.messages.append({"role": "assistant", "content": response})
     st.rerun()
 
-# Part 5
-
-
-# Sidebar
-with st.sidebar:
-
-    st.title("🍽️ Smart Restaurant")
-
-    st.caption(
-        "Your AI-powered dining assistant"
-    )
-
-    st.divider()
-
-    st.subheader("Our Services")
-
-    st.markdown(
-        """
-        - 📋 Explore our menu
-        - 💰 Check current prices
-        - 🍔 Check food availability
-        - 💡 Get meal recommendations
-        - 🛒 Place food orders
-        - 📦 Track existing orders
-        """
-    )
-
-    st.divider()
-
-    st.subheader("Supported Languages")
-
-    st.markdown(
-        """
-        - English
-        - Urdu
-        - Roman Urdu
-        """
-    )
-
-    st.divider()
-
-    if st.button(
-        "➕ New Conversation",
-        use_container_width=True
-    ):
-
+brand, action = st.columns([4, 1], vertical_alignment="center")
+with brand:
+    st.markdown('<div class="brand"><span class="brand-mark">SR</span><div><h1>Smart Restaurant</h1><p>Online ordering</p></div></div>', unsafe_allow_html=True)
+with action:
+    if st.button("New chat", key="new_chat", use_container_width=True, help="Clears this conversation and any unconfirmed order."):
         reset_chat()
-
         st.rerun()
+# st.divider()
+# st.caption("Automated ordering assistant · Please do not share passwords or payment card details.")
 
-    st.caption(
-        "Starting a new conversation discards "
-        "any unconfirmed order."
-    )
-
-    st.divider()
-
-    st.info(
-        "Please do not share passwords, "
-        "payment card details or other "
-        "unnecessary personal information."
-    )
-
-    st.caption(
-        "Powered by Groq AI and Google Sheets"
-    )
-
-    st.caption("Version 1.0 — Prototype")
-
-# Part 6
-
-
-# Restaurant header
-st.markdown(
-    """
-    <div class="restaurant-header">
-        <h1>🍽️ Smart Restaurant</h1>
-        <p>
-            Explore our menu, discover delicious meals
-            and order through your AI assistant.
-        </p>
-    </div>
-    """,
-    unsafe_allow_html=True
-)
-
-
-st.subheader("How can we help you?")
-
-
-# Quick action buttons
-col1, col2, col3, col4 = st.columns(4)
-
-
-with col1:
-
-    if st.button(
-        "📋 View Menu",
-        use_container_width=True
-    ):
-
-        process_message(
-            "Show me your current menu."
-        )
-
-
-with col2:
-
-    if st.button(
-        "🍔 Available Food",
-        use_container_width=True
-    ):
-
-        process_message(
-            "What food items are currently available?"
-        )
-
-
-with col3:
-
-    if st.button(
-        "💰 Budget Meal",
-        use_container_width=True
-    ):
-
-        process_message(
-            "Help me find a meal within my budget."
-        )
-
-
-with col4:
-
-    if st.button(
-        "📦 Track Order",
-        use_container_width=True
-    ):
-
-        process_message(
-            "I want to check my order status."
-        )
-
-
-st.divider()
-
-st.subheader("Chat with our AI Assistant")
-
-
-# Display conversation history
-for message in st.session_state.messages:
-
-    with st.chat_message(message["role"]):
-
-        st.markdown(message["content"])
-
-
-# Part 7
-
-
-# Display pending order if one exists
 pending_order = st.session_state.agent.pending_order
+if len(st.session_state.messages) == 1 and pending_order is None:
+    st.markdown('<div class="welcome"><h2>What are you craving today?</h2><p>Browse the menu, choose your favourites or track an order.</p></div>', unsafe_allow_html=True)
+    actions = [("View menu", "Show me your current menu."), ("Available today", "What food items are currently available?"), ("Find a meal", "Help me find a meal within my budget."), ("Track order", "I want to check my order status.")]
+    for start in (0, 2):
+        for col, (label, prompt) in zip(st.columns(2), actions[start:start+2]):
+            with col:
+                if st.button(label, key=label, use_container_width=True):
+                    process_message(prompt)
 
+for message in st.session_state.messages:
+    with st.chat_message(message["role"]):
+        st.markdown(message["content"], unsafe_allow_html=False)
 
 if pending_order is not None:
-
-    st.divider()
-
-    st.subheader("🛒 Review Your Order")
-
     quote = pending_order["quote"]
+    with st.container(border=True):
+        st.subheader("Review your order")
+        for item in quote["items"]:
+            left, right = st.columns([3, 2])
+            left.write(f"{item['quantity']} × {item['item_name']}")
+            right.write(f"Rs. {item['total_price']:,.2f}")
+        st.divider()
+        st.markdown(f"**Total: Rs. {quote['grand_total']:,.2f}**")
+        st.text(f"Customer: {pending_order['customer_name']}")
+        st.text(f"Phone: {pending_order['customer_phone']}")
+        st.caption("Not placed yet. Confirm to complete your order. Sending another message may discard this quote.")
+        confirm, cancel = st.columns(2)
+        with confirm:
+            if st.button("Confirm order", type="primary", use_container_width=True):
+                process_message("CONFIRM")
+        with cancel:
+            if st.button("Cancel order", use_container_width=True):
+                process_message("CANCEL")
 
-    st.write(
-        "Please review your order before confirming."
-    )
-
-    # Display order items
-    for item in quote["items"]:
-
-        item_col, price_col = st.columns([3, 1])
-
-        with item_col:
-
-            st.write(
-                f"{item['quantity']} × "
-                f"{item['item_name']}"
-            )
-
-        with price_col:
-
-            st.write(
-                f"Rs. {item['total_price']:,.2f}"
-            )
-
-    st.divider()
-
-    st.metric(
-        "Grand Total",
-        f"Rs. {quote['grand_total']:,.2f}"
-    )
-
-    st.text(
-        f"Customer: {pending_order['customer_name']}"
-    )
-
-    st.text(
-        f"Phone: {pending_order['customer_phone']}"
-    )
-
-    st.warning(
-        "Your order has not been placed yet. "
-        "Please confirm to complete your order."
-    )
-
-    confirm_col, cancel_col = st.columns(2)
-
-    with confirm_col:
-
-        if st.button(
-            "✅ Confirm Order",
-            type="primary",
-            use_container_width=True
-        ):
-
-            process_message("CONFIRM")
-
-    with cancel_col:
-
-        if st.button(
-            "❌ Cancel Order",
-            use_container_width=True
-        ):
-
-            process_message("CANCEL")
-
-
-# Customer chat input
-user_input = st.chat_input(
-    "Ask about our menu or place an order..."
-)
-
-
+user_input = st.chat_input("Type your message...")
 if user_input:
-
     process_message(user_input)
